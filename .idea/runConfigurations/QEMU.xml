@@ -1,0 +1,8 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration name="QEMU" type="CLion_Remote" factoryName="CLion_Remote" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" version="1" toolchain="WSL" remoteCommand="127.0.0.1:1234" symbolFile="C:/Users/darvik/hello-debug/vmlinux" sysroot="">
+    <debugger kind="GDB" isBundled="true" />
+    <pathMapping remote=":/opt/debug/modbuild/module" local="/mnt/d/Projects/linux/linux-module/module" />
+    <pathMapping remote=":/opt/debug/modbuild/include" local="/mnt/d/Projects/linux/linux-module/include" />
+    <method v="2" />
+  </configuration>
+</component>

@@ -1,0 +1,17 @@
+#!/bin/busybox sh
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts /mnt
+mount -t devpts devpts /dev/pts
+if mount -t 9p -o trans=virtio,version=9p2000.L host /mnt; then
+	echo "share: /mnt"
+else
+	echo "9p mount failed"
+fi
+echo
+echo "insmod /mnt/hello.ko"
+echo "/mnt/hello_user"
+echo "/mnt/hello_user ping"
+echo
+exec /bin/sh </dev/console >/dev/console 2>/dev/console

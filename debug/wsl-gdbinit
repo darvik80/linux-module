@@ -1,0 +1,113 @@
+# Read by WSL gdb (~/.config/gdb/gdbinit) for the QEMU session.
+# CLion starts /usr/bin/gdb, which loads this before the symbol file.
+
+add-auto-load-safe-path /mnt/c/Users/darvik/hello-debug
+set breakpoint pending on
+set confirm off
+set pagination off
+set substitute-path /opt/debug/modbuild/module /mnt/d/Projects/linux/linux-module/module
+set substitute-path /opt/debug/modbuild/include /mnt/d/Projects/linux/linux-module/include
+
+python
+
+import importlib.util
+import os
+import gdb
+
+_PREPARE = "/mnt/d/Projects/linux/linux-module/debug/prepare_ko.py"
+_prepare_spec = importlib.util.spec_from_file_location("hello_prepare_ko", _PREPARE)
+_prepare_mod = importlib.util.module_from_spec(_prepare_spec)
+_prepare_spec.loader.exec_module(_prepare_mod)
+
+
+def _hello_debug_prepare_ko(module_file, bases):
+    path, note = _prepare_mod.prepare(module_file, bases)
+    if note:
+        gdb.write(note + "\n")
+    return path
+
+
+gdb._hello_debug_prepare_ko = _hello_debug_prepare_ko
+
+_HELPER = "/mnt/c/Users/darvik/hello-debug/vmlinux-gdb.py"
+_MODDIR = "/mnt/c/Users/darvik/hello-debug/module"
+_state = {"sourced": False, "symbols": False, "busy": False}
+
+
+def _fix_paths():
+    # CLion writes the same rule with a D:/ target, and that replaces this one.
+    # WSL gdb never opens D:/, so hello.c stays unknown.
+    gdb.execute(
+        "set substitute-path /opt/debug/modbuild/module "
+        "/mnt/d/Projects/linux/linux-module/module"
+    )
+    gdb.execute(
+        "set substitute-path /opt/debug/modbuild/include "
+        "/mnt/d/Projects/linux/linux-module/include"
+    )
+
+
+def _vmlinux_loaded():
+    for obj in gdb.objfiles():
+        name = obj.filename or ""
+        if os.path.basename(name) == "vmlinux":
+            return True
+    return False
+
+
+def _source_helpers():
+    if _state["sourced"] or _state["busy"] or not _vmlinux_loaded():
+        return
+    _state["busy"] = True
+    try:
+        gdb.execute("source " + _HELPER)
+        _state["sourced"] = True
+    except gdb.error as error:
+        gdb.write("hello-debug: source failed: %s\n" % error)
+    finally:
+        _state["busy"] = False
+
+
+def _load_module_symbols():
+    if _state["symbols"] or _state["busy"] or not _state["sourced"]:
+        return
+    _state["busy"] = True
+    _state["symbols"] = True
+    try:
+        gdb.execute("lx-symbols " + _MODDIR)
+    except gdb.error as error:
+        _state["symbols"] = False
+        gdb.write("hello-debug: lx-symbols failed: %s\n" % error)
+    finally:
+        _state["busy"] = False
+
+
+def _on_objfile(event):
+    name = getattr(event.new_objfile, "filename", "") or ""
+    if os.path.basename(name) == "vmlinux":
+        _source_helpers()
+
+
+def _on_stop(event):
+    if _state["busy"]:
+        return
+    _fix_paths()
+    _source_helpers()
+    _load_module_symbols()
+
+
+def _on_prompt():
+    if _state["busy"]:
+        return
+    _state["busy"] = True
+    try:
+        _fix_paths()
+    finally:
+        _state["busy"] = False
+
+
+gdb.events.new_objfile.connect(_on_objfile)
+gdb.events.stop.connect(_on_stop)
+gdb.events.before_prompt.connect(_on_prompt)
+
+end

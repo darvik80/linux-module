@@ -1,0 +1,9 @@
+.git
+.idea
+build
+debug/out
+**/*.o
+**/*.ko
+**/*.cmd
+**/*.mod
+**/*.mod.c

@@ -1,0 +1,39 @@
+# CLion's Makefile import keeps the genksyms pass (-D__GENKSYMS__) as the
+# command for module/hello.c, so linux/*.h never become visible.
+# These flags are the real out-of-tree build (build/.hello.o.cmd).
+---
+If:
+  PathMatch: module/.*\.c
+CompileFlags:
+  Remove:
+    - -D__GENKSYMS__
+  Add:
+    - -std=gnu11
+    - -D__KERNEL__
+    - -DMODULE
+    - -DKBUILD_BASENAME="hello"
+    - -DKBUILD_MODNAME="hello"
+    - -D__KBUILD_MODNAME=kmod_hello
+    - -nostdinc
+    - -I/home/darvik/wsl-kernel/src/arch/x86/include
+    - -I/home/darvik/wsl-kernel/src/arch/x86/include/generated
+    - -I/home/darvik/wsl-kernel/src/include
+    - -I/home/darvik/wsl-kernel/src/arch/x86/include/uapi
+    - -I/home/darvik/wsl-kernel/src/arch/x86/include/generated/uapi
+    - -I/home/darvik/wsl-kernel/src/include/uapi
+    - -I/home/darvik/wsl-kernel/src/include/generated/uapi
+    - -I/mnt/d/Projects/linux/linux-module/include
+    - -include
+    - /home/darvik/wsl-kernel/src/include/linux/compiler-version.h
+    - -include
+    - /home/darvik/wsl-kernel/src/include/linux/kconfig.h
+    - -include
+    - /home/darvik/wsl-kernel/src/include/linux/compiler_types.h
+---
+If:
+  PathMatch: userspace/.*\.c
+CompileFlags:
+  Add:
+    - -std=gnu11
+    - -Wall
+    - -I/mnt/d/Projects/linux/linux-module/include

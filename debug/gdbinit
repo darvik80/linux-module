@@ -1,0 +1,7 @@
+set confirm off
+directory /usr/src/linux
+target remote :1234
+echo \nStopped in QEMU.\n
+echo continue releases the guest.\n
+echo After insmod: lx-symbols /opt/debug/modbuild/module\n
+echo Then: break hello_read\n
